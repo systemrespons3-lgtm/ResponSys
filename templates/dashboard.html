@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ResponSys Dashboard</title>
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body class="bg-gray-100">
+
+  <div class="p-8 space-y-6">
+
+    <!-- Header -->
+    <div class="flex justify-between items-center">
+      <div>
+        <h1 class="text-3xl font-bold">ResponSys Dashboard</h1>
+        <p class="text-gray-600">
+          Municipal governance and disaster management for Bay Laguna
+        </p>
+      </div>
+
+      <!-- Fake Notification Icon -->
+      <div>
+        <button class="relative p-2 bg-white rounded-full shadow hover:bg-gray-50">
+          <i data-lucide="bell"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Banner -->
+    <div class="bg-white p-4 rounded-lg shadow flex items-center gap-4">
+      <img src="your-logo.png" class="h-10" alt="ResponSys Banner">
+      <span class="text-lg font-medium">
+        ResponSys - Municipal Digital Governance Platform
+      </span>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+
+      <!-- Stat Card -->
+      <div class="bg-white p-5 rounded-lg shadow">
+        <div class="flex justify-between items-center">
+          <p class="text-sm text-gray-500">Total Residents</p>
+          <i data-lucide="users" class="text-blue-600"></i>
+        </div>
+        <div class="text-3xl font-bold mt-2">12,847</div>
+        <p class="text-xs text-gray-500">+2.3%</p>
+      </div>
+
+      <div class="bg-white p-5 rounded-lg shadow">
+        <div class="flex justify-between items-center">
+          <p class="text-sm text-gray-500">Active Alerts</p>
+          <i data-lucide="alert-triangle" class="text-red-600"></i>
+        </div>
+        <div class="text-3xl font-bold mt-2">3</div>
+        <p class="text-xs text-red-600 font-medium">Critical</p>
+      </div>
+
+      <div class="bg-white p-5 rounded-lg shadow">
+        <div class="flex justify-between items-center">
+          <p class="text-sm text-gray-500">Service Requests</p>
+          <i data-lucide="file-text" class="text-green-600"></i>
+        </div>
+        <div class="text-3xl font-bold mt-2">89</div>
+        <p class="text-xs text-gray-500">+12%</p>
+      </div>
+
+      <div class="bg-white p-5 rounded-lg shadow">
+        <div class="flex justify-between items-center">
+          <p class="text-sm text-gray-500">Risk Zones</p>
+          <i data-lucide="map-pin" class="text-orange-600"></i>
+        </div>
+        <div class="text-3xl font-bold mt-2">8</div>
+        <p class="text-xs text-gray-500">Monitored</p>
+      </div>
+
+    </div>
+
+    <!-- Recent Alerts -->
+    <div class="bg-white rounded-lg shadow">
+      <div class="p-4 border-b">
+        <h2 class="text-lg font-semibold">Recent Alerts</h2>
+      </div>
+
+      <div class="p-4 space-y-4">
+
+        <div class="border rounded-lg p-4 hover:bg-gray-50">
+          <div class="flex justify-between items-center">
+            <h3 class="font-semibold">Flood Warning - Zone A</h3>
+            <span class="px-2 py-1 rounded bg-orange-100 text-orange-800 text-sm">high</span>
+          </div>
+          <p class="text-sm text-gray-500">2 hours ago</p>
+        </div>
+
+        <div class="border rounded-lg p-4 hover:bg-gray-50">
+          <div class="flex justify-between items-center">
+            <h3 class="font-semibold">Weather Advisory</h3>
+            <span class="px-2 py-1 rounded bg-yellow-100 text-yellow-800 text-sm">medium</span>
+          </div>
+          <p class="text-sm text-gray-500">4 hours ago</p>
+        </div>
+
+        <div class="border rounded-lg p-4 hover:bg-gray-50">
+          <div class="flex justify-between items-center">
+            <h3 class="font-semibold">Evacuation Notice - Riverside</h3>
+            <span class="px-2 py-1 rounded bg-red-100 text-red-800 text-sm">critical</span>
+          </div>
+          <p class="text-sm text-gray-500">6 hours ago</p>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    lucide.createIcons();
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Community Reports</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Bootstrap & FontAwesome -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #f6f8fb;
+      color: #1a1a1a;
+      margin-left: 260px;
+      padding: 40px 50px;
+    }
+
+    h2 { font-weight: 700; color: #16224f; margin-bottom: 6px; }
+    .page-description { color: #6c757d; font-size: 0.95rem; margin-bottom: 30px; }
+
+    .summary-card {
+      background: linear-gradient(145deg, #ffffff, #f1f3f8);
+      border: 1px solid #e5e7eb;
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+      transition: all 0.25s ease-in-out;
+      height: 100%;
+      position: relative;
+    }
+
+    .summary-card:hover { transform: translateY(-4px); box-shadow: 0 6px 14px rgba(0,0,0,0.08); }
+    .summary-card h5 { color: #6c757d; font-size: 0.95rem; margin-bottom: 6px; font-weight: 600; }
+    .summary-card h3 { font-weight: 800; color: #16224f; margin: 0; }
+    .summary-card i { position: absolute; top: 12px; right: 16px; font-size: 1.2rem; opacity: 0.25; transition: opacity 0.2s ease; }
+    .summary-card:hover i { opacity: 0.45; }
+    .card-total i { color: #0d6efd; } .card-pending i { color: #ffc107; } .card-progress i { color: #17a2b8; } .card-resolved i { color: #198754; }
+
+    .tabs { display: flex; gap: 12px; margin: 25px 0; }
+    .tabs button {
+      background: #fff; border: 1px solid #e1e4eb; padding: 8px 18px; border-radius: 8px;
+      font-weight: 600; color: #374151; transition: 0.2s;
+    }
+    .tabs button.active, .tabs button:hover {
+      background: #16224f; color: #fff; border-color: #16224f;
+    }
+
+    .filters {
+      display: flex; align-items: center; gap: 10px; background: #fff;
+      border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px;
+      margin-bottom: 22px; flex-wrap: wrap;
+    }
+
+    .table-container {
+      background: #fff; border: 1px solid #e5e7eb; border-radius: 12px;
+      overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+
+    .badge { border-radius: 8px; font-size: 0.78rem; font-weight: 600; padding: 6px 10px; }
+    .badge.in-progress { background-color: #fff3cd; color: #856404; }
+    .badge.reviewed { background-color: #d1ecf1; color: #0c5460; }
+    .badge.submitted { background-color: #e2e3e5; color: #383d41; }
+    .badge.resolved { background-color: #d4edda; color: #155724; }
+    .badge.low { background-color: #dee2e6; color: #495057; }
+    .badge.medium { background-color: #ffeeba; color: #856404; }
+    .badge.high { background-color: #f8d7da; color: #721c24; }
+
+    .btn-danger { background-color: #b30000; border: none; border-radius: 8px; padding: 8px 16px; font-weight: 500; }
+    .btn-danger:hover { background-color: #a00000; }
+
+    #analyticsSection { display: none; }
+
+    .analytics-card {
+      background: #fff; border: 1px solid #e5e7eb; border-radius: 12px;
+      padding: 20px; height: 100%;
+    }
+
+    .progress { background-color: #f1f1f1; height: 6px; border-radius: 10px; margin-top: 5px; margin-bottom: 10px; }
+    .progress-bar { background-color: #800000; }
+  </style>
+</head>
+<body>
+
+  {% include 'sidebar.html' %}
+
+  <div class="main-content">
+    <div class="d-flex justify-content-between align-items-start mb-4">
+      <div>
+        <h2>Community Reports</h2>
+        <p class="page-description">Citizen reporting system for municipal issues and concerns</p>
+      </div>
+      <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#reportModal">
+        <i class="fa fa-plus"></i> Submit Report
+      </button>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+      <div class="col-md-3">
+        <div class="summary-card card-total">
+          <i class="fa fa-file-alt"></i>
+          <h5>Total Reports</h5>
+          <h3 id="totalReports">{{ reports|length }}</h3>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="summary-card card-pending">
+          <i class="fa fa-hourglass-half"></i>
+          <h5>Pending Review</h5>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="summary-card card-progress">
+          <i class="fa fa-spinner"></i>
+          <h5>In Progress</h5>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="summary-card card-resolved">
+          <i class="fa fa-check-circle"></i>
+          <h5>Resolved</h5>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="active" id="tabReports">All Reports</button>
+      <button id="tabAnalytics">Analytics</button>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters">
+      <input type="text" id="searchInput" class="form-control" placeholder="Search reports...">
+      <select id="categoryFilter" class="form-select">
+        <option value="">All Categories</option>
+        <option value="Infrastructure">Infrastructure</option>
+        <option value="Environmental">Environmental</option>
+        <option value="Utilities">Utilities</option>
+        <option value="Safety">Safety</option>
+      </select>
+      <select id="statusFilter" class="form-select">
+        <option value="">All Status</option>
+        <option value="Submitted">Submitted</option>
+        <option value="In Progress">In Progress</option>
+        <option value="Reviewed">Reviewed</option>
+        <option value="Resolved">Resolved</option>
+      </select>
+    </div>
+
+    <!-- Reports Table -->
+    <div id="reportsSection" class="table-container">
+      <table class="table align-middle mb-0" id="reportsTable">
+        <thead>
+          <tr>
+            <th>Title</th><th>Category</th><th>Priority</th><th>Status</th><th>Location</th><th>Reported By</th><th>Date</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in reports %}
+          <tr>
+            <td><strong>{{ r.title }}</strong><br><small class="text-muted">{{ r.description }}</small></td>
+            <td>{{ r.category }}</td>
+            <td><span class="badge {{ r.priority|lower }}">{{ r.priority }}</span></td>
+            <td><span class="badge {{ r.status|lower }}">{{ r.status }}</span></td>
+            <td>{{ r.location }}</td>
+            <td>{{ r.reported_by }}</td>
+            <td>{{ r.date }}</td>
+            <td>
+              <!-- View -->
+              <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#viewReportModal{{ r.id }}">
+                <i class="fa fa-eye"></i>
+              </button>
+
+              <!-- Assign -->
+              <button class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#assignReportModal{{ r.id }}">
+                <i class="fa fa-user-plus"></i>
+              </button>
+
+              <!-- Delete -->
+              <form action="{{ url_for('delete_report', id=r.id) }}" method="POST" style="display:inline;">
+                <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this report?')">
+                  <i class="fa fa-trash"></i>
+                </button>
+              </form>
+            </td>
+          </tr>
+
+          <!-- View Report Modal -->
+          <div class="modal fade" id="viewReportModal{{ r.id }}" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h5 class="modal-title">{{ r.title }}</h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                  <p><strong>Category:</strong> {{ r.category }}</p>
+                  <p><strong>Priority:</strong> {{ r.priority }}</p>
+                  <p><strong>Status:</strong> {{ r.status }}</p>
+                  <p><strong>Location:</strong> {{ r.location }}</p>
+                  <p><strong>Description:</strong><br>{{ r.description }}</p>
+                  <p><strong>Reported By:</strong> {{ r.reported_by }}</p>
+                  <p><strong>Date:</strong> {{ r.date }}</p>
+                </div>
+                <div class="modal-footer">
+                  <button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Assign Report Modal -->
+          <div class="modal fade" id="assignReportModal{{ r.id }}" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered">
+              <div class="modal-content">
+                <form action="{{ url_for('assign_report', id=r.id) }}" method="POST">
+                  <div class="modal-header">
+                    <h5 class="modal-title">Assign Report</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                  </div>
+                  <div class="modal-body">
+                    <div class="mb-3">
+                      <label for="assignedTo{{ r.id }}">Select Staff:</label>
+                      <select name="assigned_to" id="assignedTo{{ r.id }}" class="form-select" required>
+                        <option value="">-- Select Staff --</option>
+                        {% for staff in staff_list %}
+                          <option value="{{ staff.name }}">{{ staff.name }}</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                    <div class="mb-3">
+                      <label>Remarks:</label>
+                      <textarea name="remarks" class="form-control" rows="3"></textarea>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="submit" class="btn btn-success w-100">Assign</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Analytics Section -->
+    <div id="analyticsSection" class="mt-4">
+      <div class="row g-4">
+        <div class="col-md-6">
+          <div class="analytics-card">
+            <h6><i class="fa fa-chart-bar me-2"></i>Reports by Category</h6>
+            <div class="mt-3">
+              <div>Infrastructure <span class="float-end">2 reports</span></div>
+              <div class="progress"><div class="progress-bar" style="width:70%"></div></div>
+              <div>Safety <span class="float-end">1 report</span></div>
+              <div class="progress"><div class="progress-bar" style="width:20%"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="analytics-card">
+            <h6><i class="fa fa-chart-pie me-2"></i>Resolution Status</h6>
+            <div class="mt-3">
+              <div class="d-flex justify-content-between"><span><span class="badge submitted">submitted</span></span><span>1</span></div>
+              <div class="d-flex justify-content-between"><span><span class="badge in-progress">in progress</span></span><span>2</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Submit Report Modal -->
+    <div class="modal fade" id="reportModal" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <form action="{{ url_for('submit_report') }}" method="POST">
+            <div class="modal-header">
+              <h5 class="modal-title">Submit New Report</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+              <div class="mb-3"><label>Title</label><input type="text" name="title" class="form-control" required></div>
+              <div class="mb-3"><label>Category</label>
+                <select name="category" class="form-select">
+                  <option>Infrastructure</option><option>Environmental</option><option>Utilities</option><option>Safety</option>
+                </select>
+              </div>
+              <div class="mb-3"><label>Priority</label>
+                <select name="priority" class="form-select">
+                  <option>Low</option><option>Medium</option><option>High</option>
+                </select>
+              </div>
+              <div class="mb-3"><label>Location</label><input type="text" name="location" class="form-control"></div>
+              <div class="mb-3"><label>Description</label><textarea name="description" class="form-control" rows="3"></textarea></div>
+            </div>
+            <div class="modal-footer">
+              <button type="submit" class="btn btn-danger w-100">Submit</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // === Tabs ===
+    const tabReports = document.getElementById("tabReports");
+    const tabAnalytics = document.getElementById("tabAnalytics");
+    const reportsSection = document.getElementById("reportsSection");
+    const analyticsSection = document.getElementById("analyticsSection");
+
+    tabReports.onclick = () => {
+      tabReports.classList.add("active");
+      tabAnalytics.classList.remove("active");
+      reportsSection.style.display = "block";
+      analyticsSection.style.display = "none";
+    };
+
+    tabAnalytics.onclick = () => {
+      tabAnalytics.classList.add("active");
+      tabReports.classList.remove("active");
+      reportsSection.style.display = "none";
+      analyticsSection.style.display = "block";
+    };
+
+    // === Filters and Search ===
+    const searchInput = document.getElementById("searchInput");
+    const categoryFilter = document.getElementById("categoryFilter");
+    const statusFilter = document.getElementById("statusFilter");
+    const table = document.getElementById("reportsTable");
+    const rows = table.getElementsByTagName("tr");
+
+    function filterReports() {
+      const searchText = searchInput.value.toLowerCase();
+      const category = categoryFilter.value.toLowerCase();
+      const status = statusFilter.value.toLowerCase();
+
+      for (let i = 1; i < rows.length; i++) {
+        const cells = rows[i].getElementsByTagName("td");
+        if (!cells.length) continue;
+
+        const title = cells[0].innerText.toLowerCase();
+        const cat = cells[1].innerText.toLowerCase();
+        const stat = cells[3].innerText.toLowerCase();
+
+        const matchesSearch = title.includes(searchText);
+        const matchesCategory = !category || cat === category;
+        const matchesStatus = !status || stat === status;
+
+        rows[i].style.display = (matchesSearch && matchesCategory && matchesStatus) ? "" : "none";
+      }
+    }
+
+    searchInput.addEventListener("keyup", filterReports);
+    categoryFilter.addEventListener("change", filterReports);
+    statusFilter.addEventListener("change", filterReports);
+  </script>
+</body>
+</html>

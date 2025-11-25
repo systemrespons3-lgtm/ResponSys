@@ -1,0 +1,203 @@
+<!Doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Settings - User Management</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+  <style>
+    body { margin:0; font-family: 'Segoe UI', Arial, sans-serif; background: linear-gradient(120deg,#eef2ff 0%, #f8fafc 100%); display:flex; }
+    .main-content { margin-left:260px; width:100%; padding:28px; min-height:100vh; }
+    .page-header { margin-bottom:18px; }
+    .page-header h2 { margin:0; font-size:1.6rem; color:#111827; }
+    .page-header .subtitle { color:#6b7280; margin-top:4px; }
+
+    .card { background:#fff; border-radius:12px; padding:18px; box-shadow:0 6px 20px rgba(2,6,23,0.06); border:1px solid #eef2ff; }
+    .btn { background:#0f172a; color:#fff; padding:8px 14px; border-radius:8px; text-decoration:none; font-weight:700; cursor:pointer; border:none; }
+    .btn.secondary { background:transparent; color:#0f172a; border:1px solid #e6eefc; }
+    .btn.danger { background:#b91c1c; }
+
+    table { width:100%; border-collapse:collapse; margin-top:8px; }
+    thead th { text-align:left; padding:12px 10px; font-weight:700; font-size:0.95rem; color:#111827; border-bottom:1px solid #eef2ff; }
+    tbody td { padding:12px 10px; border-bottom:1px solid #f3f4f6; color:#374151; text-align:left; }
+    tbody tr:last-child td { border-bottom: none; }
+
+    .role { font-weight:700; text-transform:capitalize; }
+    .label-active { color:#065f46; background:#ecfdf5; padding:6px 8px; border-radius:8px; font-weight:700; }
+    .label-inactive { color:#92400e; background:#fff7ed; padding:6px 8px; border-radius:8px; font-weight:700; }
+
+    .actions { text-align:center; }
+    .actions i { font-size:18px; cursor:pointer; }
+    .actions a { color:#1e3a8a; margin-right:12px; }
+    .actions button { background:none; border:none; color:#b91c1c; }
+
+    /* Modal Styles */
+    .modal-bg { display:none; position:fixed; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.35); align-items:center; justify-content:center; z-index:9999; }
+    .modal-box { background:#fff; padding:20px; border-radius:10px; min-width:420px; box-shadow:0 8px 30px rgba(2,6,23,0.12); }
+    .modal-box input, .modal-box select { width:100%; padding:8px; margin-top:4px; border:1px solid #e6eefc; border-radius:6px; }
+
+    .flash-success { background:#ecfdf5; color:#065f46; border:1px solid #d1fae5; padding:10px; border-radius:8px; }
+  </style>
+</head>
+<body>
+  {% include 'sidebar.html' %}
+  <div class="main-content">
+    <div class="page-header">
+      <h2>System Settings</h2>
+      <div class="subtitle">Configure ResponSys platform settings and integrations</div>
+    </div>
+<!-- Settings tab bar --> <div style="margin-bottom:14px;"> <div style="background:linear-gradient(180deg,#fbfbfe,#f7f8fc);padding:8px;border-radius:12px;box-shadow:0 1px 0 rgba(15,23,42,0.03);"> <div style="display:flex;gap:8px;align-items:center;padding:6px;"> <button class="setting-tab" data-tab="general" style="border-radius:999px;padding:8px 14px;border:0;background:transparent;color:#6b7280;font-weight:700;">General</button> <button class="setting-tab active" data-tab="users" style="border-radius:999px;padding:8px 14px;border:0;background:#fff;color:#111827;font-weight:700;box-shadow:0 6px 16px rgba(2,6,23,0.06);">Users</button> <button class="setting-tab" data-tab="notifications" style="border-radius:999px;padding:8px 14px;border:0;background:transparent;color:#6b7280;font-weight:700;">Notifications</button> <button class="setting-tab" data-tab="integrations" style="border-radius:999px;padding:8px 14px;border:0;background:transparent;color:#6b7280;font-weight:700;">Integrations</button> <button class="setting-tab" data-tab="security" style="border-radius:999px;padding:8px 14px;border:0;background:transparent;color:#6b7280;font-weight:700;">Security</button> <button class="setting-tab" data-tab="backup" style="border-radius:999px;padding:8px 14px;border:0;background:transparent;color:#6b7280;font-weight:700;">Backup</button> </div> </div> </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div style="width:44px;height:44px;border-radius:10px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;color:#0f172a;font-weight:700;">
+            <i class="fa-solid fa-user"></i>
+          </div>
+          <div>
+            <div style="font-weight:800;color:#111827;">User Management</div>
+            <div style="font-size:0.92rem;color:#6b7280;margin-top:2px;">Manage accounts, roles and access</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <input type="search" placeholder="Search users..." style="padding:8px 12px;border-radius:8px;border:1px solid #e6eefc;">
+          <button id="open-add" class="btn" style="background:#b91c1c;">+ Add User</button>
+        </div>
+      </div>
+
+      <!-- Add User Modal -->
+      <div id="add-modal" class="modal-bg">
+        <div class="modal-box">
+          <h3>Add New User</h3>
+          <form method="POST" action="{{ url_for('user_create') }}">
+            <label>Full Name</label>
+            <input name="name" required>
+            <label>Email</label>
+            <input name="email" type="email" required>
+            <label>Role</label>
+            <select name="role">
+              <option value="viewer">Viewer</option>
+              <option value="operator">Operator</option>
+              <option value="admin">Admin</option>
+            </select>
+            <label>Department</label>
+            <select name="department">
+              <option>Municipal LGU</option>
+              <option>CDRRMD</option>
+              <option>Emergency response team</option>
+            </select>
+            <div style="text-align:right;margin-top:10px;">
+              <button type="button" id="add-cancel" class="btn secondary">Cancel</button>
+              <button type="submit" class="btn">Create</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Edit User Modal -->
+      <div id="edit-modal" class="modal-bg">
+        <div class="modal-box">
+          <h3>Edit User</h3>
+          <form method="POST" id="edit-form">
+            <label>Full Name</label>
+            <input name="name" id="edit-name" required>
+            <label>Role</label>
+            <input name="role" id="edit-role" required>
+            <label>Department</label>
+            <input name="department" id="edit-department" required>
+            <label>Status</label>
+            <input name="status" id="edit-status" required>
+            <div style="text-align:right;margin-top:10px;">
+              <button type="button" id="edit-cancel" class="btn secondary">Cancel</button>
+              <button type="submit" class="btn">Save Changes</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- USERS TABLE -->
+      {% if users %}
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Department</th>
+            <th>Status</th>
+            <th>Last Login</th>
+            <th style="text-align:center;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td>{{ u.name }}</td>
+            <td>{{ u.email }}</td>
+            <td>{{ u.role }}</td>
+            <td>{{ u.department }}</td>
+            <td>
+              {% if u.status == 'active' %}
+                <span class="label-active">Active</span>
+              {% else %}
+                <span class="label-inactive">Inactive</span>
+              {% endif %}
+            </td>
+            <td>{{ u.last_login }}</td>
+            <td class="actions">
+              <i class="fa-solid fa-pen-to-square edit-btn"
+                 data-email="{{ u.email }}"
+                 data-name="{{ u.name }}"
+                 data-role="{{ u.role }}"
+                 data-department="{{ u.department }}"
+                 data-status="{{ u.status }}"
+                 style="color:#1e3a8a;margin-right:10px;"></i>
+
+              <form action="{{ url_for('delete_user', email=u.email) }}" method="POST" style="display:inline;">
+                <button type="submit" onclick="return confirm('Delete this user?')">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div style="padding:20px;text-align:center;color:#374151;">No users yet.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <script>
+    // Modal toggles
+    const addModal = document.getElementById('add-modal');
+    const editModal = document.getElementById('edit-modal');
+    const openAdd = document.getElementById('open-add');
+    const addCancel = document.getElementById('add-cancel');
+    const editCancel = document.getElementById('edit-cancel');
+
+    openAdd.onclick = () => addModal.style.display = 'flex';
+    addCancel.onclick = () => addModal.style.display = 'none';
+    editCancel.onclick = () => editModal.style.display = 'none';
+
+    window.onclick = e => {
+      if (e.target === addModal) addModal.style.display = 'none';
+      if (e.target === editModal) editModal.style.display = 'none';
+    };
+
+    // Edit user modal populate
+    document.querySelectorAll('.edit-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const email = btn.dataset.email;
+        document.getElementById('edit-form').action = `/edit_user/${email}`;
+        document.getElementById('edit-name').value = btn.dataset.name;
+        document.getElementById('edit-role').value = btn.dataset.role;
+        document.getElementById('edit-department').value = btn.dataset.department;
+        document.getElementById('edit-status').value = btn.dataset.status;
+        editModal.style.display = 'flex';
+      });
+    });
+  </script>
+</body>
+</html>

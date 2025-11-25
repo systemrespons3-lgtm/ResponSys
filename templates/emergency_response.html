@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Emergency Response Center — Auto Assign & Dispatch Animation</title>
+
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+  :root{
+    --bg:#f6f8fb; --card:#fff; --muted:#6b7280; --accent:#e11d48; --accent-2:#b91c1c; --success:#16a34a; --danger:#ef4444; --warning:#f59e0b; --border:#e6edf3;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto;background:var(--bg);color:#111827}
+  .container{max-width:1200px;margin:18px auto;padding:18px}
+  header{display:flex;justify-content:space-between;align-items:flex-start}
+  header h1{margin:0;font-size:20px}
+  header p{margin:6px 0 0 0;color:var(--muted)}
+  .report-btn{background:var(--accent);color:#fff;border:none;padding:8px 12px;border-radius:8px;cursor:pointer}
+
+  .top-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+  .stat-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;box-shadow:0 6px 18px rgba(16,24,40,0.04)}
+  .stat-card .label{font-size:12px;color:var(--muted);margin-bottom:6px}
+  .stat-card .value{font-weight:700;font-size:20px}
+
+  .layout{display:grid;grid-template-columns:1fr 420px;gap:12px;margin-top:12px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;box-shadow:0 6px 18px rgba(16,24,40,0.04)}
+  .teams .team-row{display:flex;justify-content:space-between;align-items:center;border-radius:8px;padding:12px;border:1px solid #eef2f6;margin-bottom:10px}
+  .team-left{display:flex;gap:12px;align-items:center}
+  .dot{width:10px;height:10px;border-radius:99px}
+  .team-meta{font-size:13px;color:var(--muted);margin-top:6px}
+  .badge{padding:6px 8px;border-radius:999px;font-size:12px}
+  .badge.available{background:#ecfdf5;color:var(--success);border:1px solid #bbf7d0}
+  .badge.responding{background:#fffbeb;color:var(--warning);border:1px solid #fde68a}
+  .badge.busy{background:#fff1f2;color:var(--danger);border:1px solid #fecaca}
+  .contact-btn{background:#fff;border:1px solid #e6edf3;padding:8px 10px;border-radius:8px;cursor:pointer}
+
+  .resource-row{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:8px;border:1px solid #f1f5f9;margin-bottom:10px}
+  .resource-left{max-width:78%}
+  .resource-right{font-weight:600;color:var(--muted);font-size:13px}
+
+  .incidents .search-row{display:flex;gap:8px;margin-bottom:10px}
+  .inc-table{width:100%;border-collapse:collapse}
+  .inc-table th{font-weight:600;text-align:left;padding:12px 8px;color:var(--muted);font-size:13px;border-bottom:1px solid #eef2f6}
+  .inc-table td{padding:12px 8px;border-bottom:1px solid #f1f5f9;vertical-align:middle;font-size:13px}
+  .tag{display:inline-block;padding:6px 8px;border-radius:8px;font-size:12px}
+  .tag.critical{background:#fff1f2;color:var(--danger);border:1px solid #fecaca}
+  .tag.high{background:#fff7ed;color:var(--warning);border:1px solid #fde68a}
+  .tag.medium{background:#fffbeb;color:#a16207;border:1px solid #fef3c7}
+  .tag.resolved{background:#ecfdf5;color:var(--success);border:1px solid #bbf7d0}
+  .tag.responding{background:#fffbeb;color:var(--warning);border:1px solid #fde68a}
+  .view-btn{background:#fff;border:1px solid #e6edf3;padding:6px 10px;border-radius:8px;cursor:pointer}
+  .muted-xs{color:var(--muted);font-size:12px}
+
+  #map{height:260px;border-radius:8px;border:1px solid var(--border);margin-top:12px}
+
+  .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.45);display:none;align-items:center;justify-content:center;z-index:60}
+  .modal{background:var(--card);border-radius:10px;padding:18px;max-width:720px;width:100%;box-shadow:0 20px 60px rgba(2,6,23,0.4);border:1px solid var(--border)}
+  .modal h3{margin-top:0}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  input, select, textarea{width:100%;padding:8px;border:1px solid #e6edf3;border-radius:8px}
+  .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+  .view-small{background:#fff;border:1px solid #e6edf3;padding:6px 10px;border-radius:8px;cursor:pointer}
+
+  /* dispatch toast */
+  .toast {
+    position:fixed;left:50%;transform:translateX(-50%);top:22px;z-index:120;
+    background:linear-gradient(90deg,#fff7f6,#fff3f3);border:1px solid #ffd0d0;padding:12px 16px;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,0.08);display:flex;gap:12px;align-items:center;
+  }
+  .toast .bar{height:6px;background:#ef4444;border-radius:99px;width:160px;overflow:hidden}
+  .toast .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffb4b4,#ef4444);width:0%;}
+
+  @media(max-width:1000px){.layout{grid-template-columns:1fr}}
+  @media(max-width:600px){.top-cards{grid-template-columns:1fr 1fr} header{flex-direction:column;align-items:flex-start} #map{height:200px}}
+</style>
+</head>
+<body>
+
+  {% include 'sidebar.html' %}
+    
+  <div class="container">
+    <header>
+      <div>
+        <h1>Emergency Response Center</h1>
+        <p>Real-time coordination and management of emergency incidents</p>
+      </div>
+      <div>
+        <button class="report-btn" id="openReport">+ Report Incident</button>
+      </div>
+    </header>
+
+    <div class="top-cards">
+      <div class="stat-card">
+        <div class="label">Active Incidents</div>
+        <div class="value" id="activeCount">0</div>
+        <div class="muted-xs">Requiring response</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Available Teams</div>
+        <div class="value" id="availableCount">0</div>
+        <div class="muted-xs">Ready for dispatch</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Response Time</div>
+        <div class="value" id="responseAvg">-</div>
+        <div class="muted-xs">Avg minutes</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Resolved Today</div>
+        <div class="value" id="resolvedToday">0</div>
+        <div class="muted-xs">Incidents closed</div>
+      </div>
+    </div>
+
+    <div class="layout">
+      <div>
+        <div class="card teams">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <h3 style="margin:0">Emergency Teams</h3>
+            <div class="muted-xs">Manage teams & statuses</div>
+          </div>
+          <div id="teamsList"></div>
+          <div style="text-align:right;margin-top:8px">
+            <button class="view-small" id="btnAddTeam">+ Add Team</button>
+          </div>
+        </div>
+
+        <div class="card incidents" style="margin-top:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <h3 style="margin:0">Emergency Incidents</h3>
+            <div class="muted-xs">Search incidents</div>
+          </div>
+          <div class="search-row">
+            <input id="searchInput" placeholder="Search incidents (type, location, team...)">
+            <button class="view-small" id="btnClear">Clear</button>
+          </div>
+          <table class="inc-table" id="incTable">
+            <thead>
+              <tr><th>Type</th><th>Location</th><th>Severity</th><th>Status</th><th>Reported</th><th>Assigned Team</th><th>Actions</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <div class="card resources">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <h3 style="margin:0">Resource Status</h3>
+            <div class="muted-xs">Manage counts & availability</div>
+          </div>
+          <div id="resourcesList"></div>
+          <div style="text-align:right;margin-top:8px">
+            <button class="view-small" id="btnAddResource">+ Add Resource</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h3 style="margin:0">Incident Map</h3>
+            <div class="muted-xs">Click map to prefill coords</div>
+          </div>
+          <div id="map"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- modal and toast containers -->
+  <div class="modal-backdrop" id="modalBackdrop"><div class="modal" id="modal"></div></div>
+  <div id="toastContainer" style="display:none"></div>
+
+  <!-- Firebase (compat) -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+  <!-- Leaflet -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+  /***** CONFIG - replace with your Firebase project's config *****/
+  const firebaseConfig = {
+    apiKey: "898f32f6bf9f3bcf05e3fbbd9c3685447941a71d",
+    authDomain: "https://accounts.google.com/o/oauth2/auth",
+    projectId: "flaskloginapp-fce92",
+    // optional: storageBucket, messagingSenderId, appId
+  };
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+
+  /***** role mapping: keywords -> team role (used for auto-assignment) *****/
+  const roleMapping = [
+    { keywords:['fire','blaze','burn','smoke'], role:'Fire & Rescue' },
+    { keywords:['medical','injury','sick','ambulance','cardiac'], role:'Medical Response' },
+    { keywords:['flood','water','drown','boat'], role:'Search & Rescue' },
+    { keywords:['landslide','quake','earthquake','evacuation','evac'], role:'Evacuation' }
+  ];
+
+  /***** UI helper refs *****/
+  const modalBackdrop = document.getElementById('modalBackdrop');
+  const modalEl = document.getElementById('modal');
+  const teamsList = document.getElementById('teamsList');
+  const resourcesList = document.getElementById('resourcesList');
+  const incTableBody = document.querySelector('#incTable tbody');
+  const activeCountEl = document.getElementById('activeCount');
+  const availableCountEl = document.getElementById('availableCount');
+  const responseAvgEl = document.getElementById('responseAvg');
+  const resolvedTodayEl = document.getElementById('resolvedToday');
+  const toastContainer = document.getElementById('toastContainer');
+
+  function openModal(html){
+    modalEl.innerHTML = html;
+    modalBackdrop.style.display = 'flex';
+    // hide map so it doesn't reflow while modal is open
+    document.getElementById('map').style.display = 'none';
+  }
+  function closeModal(){
+    modalBackdrop.style.display = 'none';
+    modalEl.innerHTML = '';
+    document.getElementById('map').style.display = 'block';
+    setTimeout(()=> map.invalidateSize(), 300);
+  }
+  modalBackdrop.addEventListener('click', (e)=> { if(e.target === modalBackdrop) closeModal(); });
+
+  function escapeHtml(s){ return String(s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'); }
+  function fmtDate(ts){ if(!ts) return '-'; const d = ts.toDate ? ts.toDate() : new Date(ts); const p = n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; }
+
+  /***** Leaflet map *****/
+  const map = L.map('map').setView([14.1781, 121.2452], 12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19, attribution:'© OpenStreetMap'}).addTo(map);
+  const markers = {};
+
+  map.on('click', (e)=>{
+    const latEl = document.getElementById('m_lat');
+    const lngEl = document.getElementById('m_lng');
+    if(latEl && lngEl){ latEl.value = e.latlng.lat.toFixed(6); lngEl.value = e.latlng.lng.toFixed(6); }
+    else { L.popup().setLatLng(e.latlng).setContent(`Clicked: ${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)} — Open "Report Incident" to use`).openOn(map); }
+  });
+
+  /***** notifications helpers *****/
+  async function ensureNotificationPermission(){ if(!("Notification" in window)) return false; if(Notification.permission === 'granted') return true; try{ const p = await Notification.requestPermission(); return p === 'granted'; } catch(e){ return false; } }
+  async function notify(title, body){ if(await ensureNotificationPermission()) try{ new Notification(title, { body }); } catch(e){} }
+
+  /***** dispatch toast animation *****/
+  function showDispatchToast(teamName){
+    // create toast with progress bar animation
+    toastContainer.innerHTML = `
+      <div class="toast" id="toast">
+        <div>
+          <div style="font-weight:700">🚨 Dispatching ${escapeHtml(teamName)}...</div>
+          <div style="font-size:13px;color:var(--muted)">Contacting team and confirming response</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+          <div class="bar"><i id="toastBar"></i></div>
+        </div>
+      </div>
+    `;
+    toastContainer.style.display = 'block';
+    const bar = document.getElementById('toastBar');
+    // animate width from 0% -> 100% in 2.2s
+    bar.style.width = '0%';
+    setTimeout(()=> bar.style.transition = 'width 2.2s linear', 50);
+    setTimeout(()=> bar.style.width = '100%', 80);
+    // hide after 2.5s
+    setTimeout(()=> { toastContainer.style.display = 'none'; toastContainer.innerHTML = ''; }, 2600);
+  }
+
+  /***** role detection for auto-assign *****/
+  function detectRoleForType(type){
+    const txt = String(type||'').toLowerCase();
+    for(const map of roleMapping){
+      for(const k of map.keywords) if(txt.includes(k)) return map.role;
+    }
+    return null;
+  }
+
+  /***** Rendering functions for lists and incidents *****/
+  function renderTeams(snapshot){
+    teamsList.innerHTML = '';
+    let avail = 0;
+    snapshot.forEach(doc=>{
+      const t = { id: doc.id, ...doc.data() };
+      if(t.status === 'available') avail++;
+      const div = document.createElement('div');
+      div.className = 'team-row';
+      const dotColor = t.status === 'available' ? '#34d399' : (t.status === 'responding' ? '#f59e0b' : '#fb7185');
+      div.innerHTML = `
+        <div class="team-left">
+          <div class="dot" style="background:${dotColor}"></div>
+          <div>
+            <div style="font-weight:600">${escapeHtml(t.name)} <span style="font-weight:400;color:var(--muted);font-size:13px">${escapeHtml(t.role || '')}</span></div>
+            <div class="team-meta">${escapeHtml(t.station || '')} ${t.contact ? ' • ' + escapeHtml(t.contact) : ''}</div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+          <div><span class="badge ${t.status==='available'?'available':t.status==='responding'?'responding':'busy'}">${escapeHtml(t.status)}</span></div>
+          <div style="display:flex;gap:8px">
+            <button class="view-small" data-id="${t.id}" data-action="edit">Edit</button>
+            <button class="view-small" data-id="${t.id}" data-action="delete">Delete</button>
+          </div>
+        </div>
+      `;
+      teamsList.appendChild(div);
+    });
+    availableCountEl.textContent = avail;
+
+    teamsList.querySelectorAll('[data-action]').forEach(btn=>{
+      btn.onclick = () => {
+        const id = btn.dataset.id, a = btn.dataset.action;
+        if(a === 'edit') openEditTeam(id);
+        if(a === 'delete') { if(confirm('Delete this team?')) db.collection('teams').doc(id).delete(); }
+      };
+    });
+  }
+
+  function renderResources(snapshot){
+    resourcesList.innerHTML = '';
+    snapshot.forEach(doc=>{
+      const r = { id: doc.id, ...doc.data() };
+      const div = document.createElement('div');
+      div.className = 'resource-row';
+      // resource status tag
+      const statusTag = r.status || (r.available < (r.total||0) ? 'In Use' : 'Available');
+      const statusHtml = `<select data-id="${r.id}" class="resource-status">
+        <option value="Available" ${statusTag==='Available'?'selected':''}>Available</option>
+        <option value="In Use" ${statusTag==='In Use'?'selected':''}>In Use</option>
+        <option value="Maintenance" ${statusTag==='Maintenance'?'selected':''}>Maintenance</option>
+      </select>`;
+      div.innerHTML = `
+        <div class="resource-left">
+          <div style="font-weight:600">${escapeHtml(r.title)}</div>
+          <div class="resource-sub" style="color:var(--muted);font-size:13px">${escapeHtml(r.subtitle||'')}</div>
+        </div>
+        <div class="resource-right">
+          <div style="font-size:13px;color:var(--muted)">${r.available}/${r.total}</div>
+          <div style="display:flex;gap:6px;margin-top:8px;justify-content:flex-end;align-items:center">
+            ${statusHtml}
+            <button class="view-small" data-id="${r.id}" data-action="edit">Edit</button>
+            <button class="view-small" data-id="${r.id}" data-action="delete">Delete</button>
+          </div>
+        </div>
+      `;
+      resourcesList.appendChild(div);
+    });
+
+    // attach handlers
+    resourcesList.querySelectorAll('[data-action]').forEach(btn=>{
+      btn.onclick = () => {
+        const id = btn.dataset.id, a = btn.dataset.action;
+        if(a === 'edit') openEditResource(id);
+        if(a === 'delete') { if(confirm('Delete this resource?')) db.collection('resources').doc(id).delete(); }
+      };
+    });
+
+    resourcesList.querySelectorAll('.resource-status').forEach(sel=>{
+      sel.onchange = async () => {
+        const id = sel.dataset.id;
+        const val = sel.value;
+        await db.collection('resources').doc(id).update({ status: val });
+      };
+    });
+  }
+
+  function renderIncidents(snapshot){
+    incTableBody.innerHTML = '';
+    const docs = snapshot.docs.map(d=>({ id:d.id, ...d.data() }));
+    // Realtime summary calculations
+    const activeCount = docs.filter(i=>i.status !== 'resolved').length;
+    const resolvedToday = docs.filter(i=>{
+      if(!i.resolvedAt) return false;
+      const d = i.resolvedAt.toDate ? i.resolvedAt.toDate() : new Date(i.resolvedAt);
+      const today = new Date();
+      return d.getFullYear()===today.getFullYear() && d.getMonth()===today.getMonth() && d.getDate()===today.getDate();
+    }).length;
+    const dispatched = docs.filter(i=>i.dispatchedAt && i.reportedAt);
+    const avg = dispatched.length ? Math.round(dispatched.reduce((s,i)=>{
+      const disp = i.dispatchedAt.toDate ? i.dispatchedAt.toDate() : new Date(i.dispatchedAt);
+      const rep = i.reportedAt.toDate ? i.reportedAt.toDate() : new Date(i.reportedAt);
+      return s + Math.abs((disp - rep)/60000);
+    },0)/dispatched.length) : '-';
+
+    activeCountEl.textContent = activeCount;
+    responseAvgEl.textContent = avg === '-' ? '-' : avg;
+    resolvedTodayEl.textContent = resolvedToday;
+
+    // cleanup markers that disappeared
+    const ids = docs.map(d=>d.id);
+    Object.keys(markers).forEach(id=>{ if(!ids.includes(id)){ map.removeLayer(markers[id]); delete markers[id]; } });
+
+    // sort newest first
+    docs.sort((a,b)=> (b.reportedAt?.seconds||0) - (a.reportedAt?.seconds||0));
+    docs.forEach(i=>{
+      const tr = document.createElement('tr');
+      const sevClass = i.severity === 'critical' ? 'critical' : i.severity === 'high' ? 'high' : 'medium';
+      const statusTag = i.status === 'resolved' ? 'resolved' : i.status === 'responding' ? 'responding' : i.status || '';
+      tr.innerHTML = `
+        <td>${escapeHtml(i.type || '-')}</td>
+        <td>${escapeHtml(i.location || '-')}</td>
+        <td><span class="tag ${sevClass}">${escapeHtml(i.severity || '-')}</span></td>
+        <td><span class="tag ${statusTag}">${escapeHtml(i.status || '-')}</span></td>
+        <td>${i.reportedAt ? fmtDate(i.reportedAt) : '-'}</td>
+        <td>${escapeHtml(i.assignedTeamName || '-')}</td>
+        <td><button class="view-btn" data-id="${i.id}">View Details</button></td>
+      `;
+      incTableBody.appendChild(tr);
+      tr.querySelector('.view-btn').addEventListener('click', ()=> openIncidentDetailsModal(i));
+
+      // map marker
+      if(i.lat && i.lng){
+        if(markers[i.id]){
+          markers[i.id].setLatLng([i.lat, i.lng]);
+          markers[i.id].bindPopup(`<b>${i.type}</b><br>${i.location}<br>${i.severity}`);
+        } else {
+          const color = i.severity === 'critical' ? '#ef4444' : i.severity === 'high' ? '#f59e0b' : '#10b981';
+          const icon = L.divIcon({ className:'custom-pin', html:`<div style="background:${color};width:14px;height:14px;border-radius:99px;border:2px solid white"></div>`, iconSize:[18,18], iconAnchor:[9,9]});
+          markers[i.id] = L.marker([i.lat,i.lng], { icon }).addTo(map).bindPopup(`<b>${i.type}</b><br>${i.location}<br>${i.severity}`);
+        }
+      }
+    });
+  }
+
+  /***** Firestore realtime listeners (start) *****/
+  function startRealtime(){
+    db.collection('teams').orderBy('name').onSnapshot(snap => renderTeams(snap));
+    db.collection('resources').orderBy('title').onSnapshot(snap => renderResources(snap));
+    db.collection('incidents').orderBy('reportedAt').onSnapshot(snap => {
+      // show notification only for newly added
+      snap.docChanges().forEach(change=>{
+        if(change.type === 'added'){
+          const d = change.doc.data();
+          notify('New incident', `${d.type} — ${d.location}`);
+        }
+      });
+      renderIncidents(snap);
+    });
+  }
+
+  /***** Add/Edit Team flows *****/
+  document.getElementById('btnAddTeam').addEventListener('click', ()=>{
+    openModal(`
+      <h3>Add Team</h3>
+      <div class="row">
+        <div><label>Team name</label><input id="t_name" placeholder="Alpha Team"></div>
+        <div><label>Role</label>
+          <select id="t_role">
+            <option>Fire & Rescue</option>
+            <option>Medical Response</option>
+            <option>Search & Rescue</option>
+            <option>Evacuation</option>
+            <option>Other</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:8px"><label>Station</label><input id="t_station" placeholder="Station 1"></div>
+      <div style="margin-top:8px"><label>Contact</label><input id="t_contact" placeholder="+63-917-xxx-xxxx"></div>
+      <div class="actions">
+        <button class="view-small" id="cancelAddTeam">Cancel</button>
+        <button class="report-btn" id="saveAddTeam">Add Team</button>
+      </div>
+    `);
+    document.getElementById('cancelAddTeam').onclick = closeModal;
+    document.getElementById('saveAddTeam').onclick = async ()=>{
+      const name = document.getElementById('t_name').value.trim();
+      if(!name) return alert('Enter team name');
+      await db.collection('teams').add({
+        name,
+        role: document.getElementById('t_role').value,
+        station: document.getElementById('t_station').value.trim(),
+        contact: document.getElementById('t_contact').value.trim(),
+        status: 'available',
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      closeModal();
+    };
+  });
+
+  async function openEditTeam(id){
+    const doc = await db.collection('teams').doc(id).get();
+    if(!doc.exists) return alert('Team not found');
+    const t = doc.data();
+    openModal(`
+      <h3>Edit Team</h3>
+      <div class="row">
+        <div><label>Team name</label><input id="et_name" value="${escapeHtml(t.name||'')}"></div>
+        <div><label>Role</label>
+          <select id="et_role">
+            <option ${t.role==='Fire & Rescue'?'selected':''}>Fire & Rescue</option>
+            <option ${t.role==='Medical Response'?'selected':''}>Medical Response</option>
+            <option ${t.role==='Search & Rescue'?'selected':''}>Search & Rescue</option>
+            <option ${t.role==='Evacuation'?'selected':''}>Evacuation</option>
+            <option ${t.role==='Other'?'selected':''}>Other</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:8px"><label>Station</label><input id="et_station" value="${escapeHtml(t.station||'')}"></div>
+      <div style="margin-top:8px"><label>Contact</label><input id="et_contact" value="${escapeHtml(t.contact||'')}"></div>
+      <div style="margin-top:8px"><label>Status</label>
+        <select id="et_status">
+          <option value="available" ${t.status==='available'?'selected':''}>available</option>
+          <option value="responding" ${t.status==='responding'?'selected':''}>responding</option>
+          <option value="busy" ${t.status==='busy'?'selected':''}>busy</option>
+        </select>
+      </div>
+      <div class="actions">
+        <button class="view-small" id="cancelEditTeam">Cancel</button>
+        <button class="report-btn" id="saveEditTeam">Save</button>
+      </div>
+    `);
+    document.getElementById('cancelEditTeam').onclick = closeModal;
+    document.getElementById('saveEditTeam').onclick = async ()=>{
+      await db.collection('teams').doc(id).update({
+        name: document.getElementById('et_name').value.trim(),
+        role: document.getElementById('et_role').value,
+        station: document.getElementById('et_station').value.trim(),
+        contact: document.getElementById('et_contact').value.trim(),
+        status: document.getElementById('et_status').value
+      });
+      closeModal();
+    };
+  }
+
+  /***** Add/Edit Resource flows *****/
+  document.getElementById('btnAddResource').addEventListener('click', ()=>{
+    openModal(`
+      <h3>Add Resource</h3>
+      <div><label>Title</label><input id="r_title" placeholder="Ambulances"></div>
+      <div style="margin-top:8px"><label>Subtitle</label><input id="r_sub" placeholder="Emergency medical vehicles"></div>
+      <div style="margin-top:8px"><label>Total</label><input id="r_total" type="number" value="1"></div>
+      <div style="margin-top:8px"><label>Available</label><input id="r_avail" type="number" value="0"></div>
+      <div style="margin-top:8px"><label>Status</label>
+        <select id="r_status">
+          <option>Available</option><option>In Use</option><option>Maintenance</option>
+        </select>
+      </div>
+      <div class="actions">
+        <button class="view-small" id="cancelAddRes">Cancel</button>
+        <button class="report-btn" id="saveAddRes">Add</button>
+      </div>
+    `);
+    document.getElementById('cancelAddRes').onclick = closeModal;
+    document.getElementById('saveAddRes').onclick = async ()=>{
+      const title = document.getElementById('r_title').value.trim();
+      if(!title) return alert('Enter title');
+      await db.collection('resources').add({
+        title,
+        subtitle: document.getElementById('r_sub').value.trim(),
+        total: Number(document.getElementById('r_total').value) || 0,
+        available: Number(document.getElementById('r_avail').value) || 0,
+        status: document.getElementById('r_status').value || 'Available',
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      closeModal();
+    };
+  });
+
+  async function openEditResource(id){
+    const doc = await db.collection('resources').doc(id).get();
+    if(!doc.exists) return alert('Resource not found');
+    const r = doc.data();
+    openModal(`
+      <h3>Edit Resource</h3>
+      <div><label>Title</label><input id="er_title" value="${escapeHtml(r.title||'')}"></div>
+      <div style="margin-top:8px"><label>Subtitle</label><input id="er_sub" value="${escapeHtml(r.subtitle||'')}"></div>
+      <div style="margin-top:8px"><label>Total</label><input id="er_total" type="number" value="${r.total||0}"></div>
+      <div style="margin-top:8px"><label>Available</label><input id="er_avail" type="number" value="${r.available||0}"></div>
+      <div style="margin-top:8px"><label>Status</label>
+        <select id="er_status">
+          <option ${r.status==='Available'?'selected':''}>Available</option>
+          <option ${r.status==='In Use'?'selected':''}>In Use</option>
+          <option ${r.status==='Maintenance'?'selected':''}>Maintenance</option>
+        </select>
+      </div>
+      <div class="actions">
+        <button class="view-small" id="cancelEditRes">Cancel</button>
+        <button class="report-btn" id="saveEditRes">Save</button>
+      </div>
+    `);
+    document.getElementById('cancelEditRes').onclick = closeModal;
+    document.getElementById('saveEditRes').onclick = async ()=>{
+      await db.collection('resources').doc(id).update({
+        title: document.getElementById('er_title').value.trim(),
+        subtitle: document.getElementById('er_sub').value.trim(),
+        total: Number(document.getElementById('er_total').value) || 0,
+        available: Number(document.getElementById('er_avail').value) || 0,
+        status: document.getElementById('er_status').value || 'Available'
+      });
+      closeModal();
+    };
+  }
+
+  /***** Report Incident + Auto-Assign (transactional) *****/
+  document.getElementById('openReport').addEventListener('click', ()=> openReportModal({}));
+  function openReportModal(prefill){
+    openModal(`
+      <h3>Report Incident</h3>
+      <div class="row">
+        <div><label>Type</label><input id="m_type" placeholder="Flood / Fire / Medical" value="${escapeHtml(prefill.type||'')}"></div>
+        <div><label>Severity</label>
+          <select id="m_severity">
+            <option value="critical">critical</option>
+            <option value="high">high</option>
+            <option value="medium" selected>medium</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:8px"><label>Location</label><input id="m_location" placeholder="Barangay / Address" value="${escapeHtml(prefill.location||'')}"></div>
+      <div style="margin-top:8px" class="row">
+        <div><label>Latitude (optional)</label><input id="m_lat" placeholder="14.1781" value="${escapeHtml(prefill.lat||'')}"></div>
+        <div><label>Longitude (optional)</label><input id="m_lng" placeholder="121.2452" value="${escapeHtml(prefill.lng||'')}"></div>
+      </div>
+      <div style="margin-top:8px"><label>Notes</label><textarea id="m_notes" rows="3">${escapeHtml(prefill.notes||'')}</textarea></div>
+      <div style="margin-top:8px;font-size:13px;color:var(--muted)">Tip: click the map to fill lat/lng (map is hidden while filling).</div>
+      <div class="actions">
+        <button class="view-small" id="cancelReport">Cancel</button>
+        <button class="report-btn" id="confirmReport">Report</button>
+      </div>
+    `);
+    document.getElementById('cancelReport').onclick = closeModal;
+    document.getElementById('confirmReport').onclick = async ()=>{
+      const type = (document.getElementById('m_type').value||'Unknown').trim();
+      const severity = document.getElementById('m_severity').value;
+      const location = (document.getElementById('m_location').value||'Unknown').trim();
+      const lat = parseFloat(document.getElementById('m_lat').value) || null;
+      const lng = parseFloat(document.getElementById('m_lng').value) || null;
+      const notes = document.getElementById('m_notes').value.trim();
+
+      // create incident doc with pending status
+      const payload = {
+        type, severity, location, lat, lng, notes,
+        status: 'pending',
+        reportedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        dispatchedAt: null, resolvedAt: null, assignedTeam: null, assignedTeamName: null
+      };
+
+      try{
+        const docRef = await db.collection('incidents').add(payload);
+        // attempt auto-assign immediately using transaction logic
+        await attemptAutoAssign(docRef.id, type);
+        closeModal();
+        notify('Incident reported', `${type} — ${location}`);
+      } catch(e){
+        console.error(e); alert('Failed to report incident: ' + e.message);
+      }
+    };
+  }
+
+  async function attemptAutoAssign(incidentId, incidentTypeText){
+    const desiredRole = detectRoleForType(incidentTypeText);
+    if(!desiredRole) return; // nothing to auto-assign
+    // run transaction: find an available team with that role and claim it
+    try{
+      await db.runTransaction(async tx => {
+        const teamsQ = await tx.get(db.collection('teams').where('role','==',desiredRole).where('status','==','available').limit(1));
+        if(teamsQ.empty) return; // nothing available
+        const teamDoc = teamsQ.docs[0];
+        const tid = teamDoc.id;
+        const tdata = teamDoc.data();
+        // update team -> responding
+        tx.update(db.collection('teams').doc(tid), { status:'responding' });
+        // update incident -> assigned
+        tx.update(db.collection('incidents').doc(incidentId), {
+          assignedTeam: tid,
+          assignedTeamName: tdata.name || '',
+          dispatchedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          status: 'responding'
+        });
+      });
+      // show dispatch animation (retrieve team name for message)
+      const teamsSnap = await db.collection('teams').where('role','==',desiredRole).get();
+      const teamName = teamsSnap.docs[0]?.data()?.name || desiredRole;
+      showDispatchToast(teamName);
+    } catch(e){
+      console.warn('Auto-assign failed or no team available:', e);
+    }
+  }
+
+  /***** Incident Details (dispatch manual, resolve) *****/
+  async function openIncidentDetailsModal(inc){
+    openModal(`
+      <h3>Incident Details</h3>
+      <div style="font-weight:600">${escapeHtml(inc.type)} <span style="font-weight:400;color:var(--muted);font-size:13px">· ${escapeHtml(inc.location)}</span></div>
+      <div style="margin-top:6px"><span class="tag ${inc.severity}">${escapeHtml(inc.severity)}</span> <span style="margin-left:8px" class="tag ${inc.status}">${escapeHtml(inc.status)}</span></div>
+      <div style="margin-top:8px;color:var(--muted);font-size:13px">Reported: ${inc.reportedAt ? fmtDate(inc.reportedAt) : '-'}</div>
+      <div style="margin-top:6px;color:var(--muted);font-size:13px">Dispatched: ${inc.dispatchedAt ? fmtDate(inc.dispatchedAt) : '-'}</div>
+      <div style="margin-top:6px;color:var(--muted);font-size:13px">Resolved: ${inc.resolvedAt ? fmtDate(inc.resolvedAt) : '-'}</div>
+      <div style="margin-top:12px"><strong>Assigned Team:</strong> ${escapeHtml(inc.assignedTeamName || '-')}</div>
+      <div style="margin-top:12px;color:var(--muted)">${escapeHtml(inc.notes || '')}</div>
+      <div class="actions" style="margin-top:12px">
+        <button class="view-btn" id="closeInc">Close</button>
+        ${inc.status !== 'resolved' ? `<button class="view-btn" id="dispatchBtn">Dispatch</button><button class="report-btn" id="resolveBtn">Resolve</button>` : ''}
+      </div>
+    `);
+    document.getElementById('closeInc').onclick = closeModal;
+
+    const dispatchBtn = document.getElementById('dispatchBtn');
+    if(dispatchBtn){
+      dispatchBtn.onclick = async ()=>{
+        // present pickable teams
+        const teamsSnap = await db.collection('teams').orderBy('name').get();
+        const teams = teamsSnap.docs.map(d=>({ id:d.id, ...d.data() }));
+        const picker = document.createElement('div');
+        picker.style.marginTop = '10px';
+        picker.innerHTML = '<div style="font-size:13px;margin-bottom:6px">Assign team:</div>';
+        teams.forEach(t => {
+          const b = document.createElement('button'); b.className='view-btn'; b.style.marginRight='8px';
+          b.textContent = `${t.name} (${t.status})`; b.disabled = (t.status !== 'available');
+          b.onclick = async ()=>{
+            try{
+              showDispatchToast(t.name);
+              // transactionally claim team and update incident
+              await db.runTransaction(async tx => {
+                const teamDoc = await tx.get(db.collection('teams').doc(t.id));
+                if(!teamDoc.exists) throw new Error('Team missing');
+                if(teamDoc.data().status !== 'available') throw new Error('Team no longer available');
+                tx.update(db.collection('teams').doc(t.id), { status:'responding' });
+                tx.update(db.collection('incidents').doc(inc.id), {
+                  assignedTeam: t.id,
+                  assignedTeamName: t.name,
+                  dispatchedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                  status: 'responding'
+                });
+              });
+              closeModal();
+              notify('Dispatched', `${inc.type} → ${t.name}`);
+            } catch(e){ alert('Dispatch failed: ' + e.message); }
+          };
+          picker.appendChild(b);
+        });
+        modalEl.appendChild(picker);
+      };
+    }
+
+    const resolveBtn = document.getElementById('resolveBtn');
+    if(resolveBtn){
+      resolveBtn.onclick = async ()=>{
+        if(!confirm('Mark incident resolved?')) return;
+        try{
+          // set incident resolvedAt/status, then free team by id if present
+          const assignedTeamId = inc.assignedTeam || null;
+          await db.collection('incidents').doc(inc.id).update({
+            resolvedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            status: 'resolved'
+          });
+          if(assignedTeamId){
+            await db.collection('teams').doc(assignedTeamId).update({ status: 'available' });
+          }
+          closeModal();
+          notify('Incident resolved', `${inc.type}`);
+        } catch(e){ alert('Resolve failed: ' + e.message); }
+      };
+    }
+  }
+
+  /***** startup: listeners, search control, helper exposure *****/
+  (async function init(){
+    await ensureNotificationPermission();
+    startRealtime();
+
+    document.getElementById('searchInput').addEventListener('input', (e)=>{
+      const q = e.target.value.trim().toLowerCase();
+      db.collection('incidents').orderBy('reportedAt').get().then(snap=>{
+        const filtered = snap.docs.filter(d=>{
+          const data = d.data();
+          const merged = `${data.type||''} ${data.location||''} ${data.assignedTeamName||''}`.toLowerCase();
+          return merged.includes(q);
+        });
+        renderIncidents({ docs: filtered.map(d=>d) });
+      });
+    });
+    document.getElementById('btnClear').onclick = ()=> { document.getElementById('searchInput').value=''; db.collection('incidents').orderBy('reportedAt').get().then(snap=>renderIncidents(snap)); };
+
+    // expose edit functions for handlers
+    window.openEditTeam = openEditTeam;
+    window.openEditResource = openEditResource;
+    window.openIncidentDetailsModal = openIncidentDetailsModal;
+  })();
+  </script>
+</body>
+</html>

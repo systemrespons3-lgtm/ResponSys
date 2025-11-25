@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Residents Management</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #ffffff;
+        margin: 0;
+        padding: 40px;
+        color: #1a1a1a;
+    }
+
+    h1 {
+        font-size: 32px;
+        font-weight: 600;
+        margin-bottom: 5px;
+    }
+
+    p.subtitle {
+        margin-top: -5px;
+        color: #6b7280;
+    }
+
+    /* Summary Cards */
+    .summary-container {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 20px;
+        margin: 30px 0;
+    }
+
+    .card {
+        background: #fff;
+        padding: 25px;
+        border-radius: 10px;
+        border: 1px solid #e5e7eb;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+
+    .card p {
+        color: #6b7280;
+        margin: 0;
+    }
+
+    .card h2 {
+        font-size: 36px;
+        margin-top: 10px;
+    }
+
+    .high-risk-icon {
+        color: #dc2626;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    /* Search bar */
+    .search {
+        width: 100%;
+        padding: 12px 15px;
+        border-radius: 8px;
+        border: 1px solid #d1d5db;
+        font-size: 16px;
+        margin-bottom: 25px;
+    }
+
+    /* Barangay List */
+    .barangay-card {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 25px;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        margin-bottom: 15px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+    }
+
+    .barangay-info h3 {
+        font-size: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0;
+    }
+
+    .captain {
+        margin-top: 5px;
+        font-size: 14px;
+        color: #6b7280;
+    }
+
+    /* Badges */
+    .badge {
+        padding: 4px 8px;
+        border-radius: 20px;
+        font-size: 12px;
+    }
+
+    .high { background: #fee2e2; color: #b91c1c; }
+    .medium { background: #fef9c3; color: #b45309; }
+    .low { background: #dcfce7; color: #15803d; }
+
+    .stats {
+        display: flex;
+        gap: 40px;
+        color: #4b5563;
+    }
+
+    .stats div {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 15px;
+    }
+
+    .btn {
+        padding: 10px 18px;
+        background: white;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 15px;
+    }
+
+    .btn:hover {
+        background: #f3f4f6;
+    }
+</style>
+</head>
+
+<body>
+
+<h1>Residents Management</h1>
+<p class="subtitle">Manage residents across all barangays in Bay Laguna</p>
+
+<div class="summary-container">
+    <div class="card">
+        <p>Total Barangays</p>
+        <h2>3</h2>
+    </div>
+
+    <div class="card">
+        <p>Total Residents</p>
+        <h2>10,653</h2>
+    </div>
+
+    <div class="card">
+        <p>Total Puroks</p>
+        <h2>18</h2>
+    </div>
+
+    <div class="card">
+        <p>High Risk Areas</p>
+        <div class="high-risk-icon">
+            ⚠️ <h2>1</h2>
+        </div>
+    </div>
+</div>
+
+<input class="search" type="text" placeholder="Search barangays..." />
+
+<!-- Barangay List -->
+
+<div class="barangay-card">
+    <div class="barangay-info">
+        <h3>Barangay San Antonio <span class="badge high">high risk</span></h3>
+        <p class="captain">Captain: Maria Santos</p>
+    </div>
+
+    <div class="stats">
+        <div>👥 4,532 <span>residents</span></div>
+        <div>📍 7 <span>puroks</span></div>
+    </div>
+
+    <button class="btn">View Details</button>
+</div>
+
+<div class="barangay-card">
+    <div class="barangay-info">
+        <h3>Barangay Poblacion <span class="badge medium">medium risk</span></h3>
+        <p class="captain">Captain: Roberto Garcia</p>
+    </div>
+
+    <div class="stats">
+        <div>👥 3,245</div>
+        <div>📍 5</div>
+    </div>
+
+    <button class="btn">View Details</button>
+</div>
+
+<div class="barangay-card">
+    <div class="barangay-info">
+        <h3>Barangay San Nicolas <span class="badge low">low risk</span></h3>
+        <p class="captain">Captain: Elena Torres</p>
+    </div>
+
+    <div class="stats">
+        <div>👥 2,876</div>
+        <div>📍 6</div>
+    </div>
+
+    <button class="btn">View Details</button>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Register</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body{font-family:Segoe UI,Arial,Helvetica,sans-serif;background:#f8fafc;padding:24px}
+    .card{max-width:520px;margin:40px auto;background:#fff;padding:18px;border-radius:10px;box-shadow:0 6px 20px rgba(2,6,23,0.06)}
+    label{display:block;margin-bottom:6px;font-weight:700}
+    input, select{width:100%;padding:10px;border-radius:6px;border:1px solid #e6eefc;margin-bottom:12px}
+    .btn{background:#0f172a;color:#fff;padding:10px 14px;border-radius:8px;border:0;font-weight:700}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Create an account</h2>
+    <p style="color:#6b7280">Register a department account to access the ResponSys platform.</p>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div style="margin-bottom:12px;">
+          {% for category, msg in messages %}
+            <div style="padding:10px;border-radius:8px;margin-bottom:6px;" class="flash-{{ category }}">{{ msg }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    <form method="POST" action="{{ url_for('register') }}">
+      <label for="dept_email">Department email</label>
+      <input id="dept_email" name="dept_email" type="email" required placeholder="you@agency.local">
+      <label for="reg_password">Password</label>
+      <input id="reg_password" name="reg_password" type="password" required placeholder="Choose a secure password">
+      <label for="department">Department</label>
+      <select id="department" name="department">
+        <option value="">-- Select --</option>
+        <option>Municipal LGU</option>
+        <option>CDRRMD</option>
+        <option>Emergency response team</option>
+      </select>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <a href="{{ url_for('login') }}" style="align-self:center;color:#6b7280;text-decoration:none">Back to login</a>
+        <button type="submit" class="btn">Register</button>
+      </div>
+    </form>
+  </div>
+</body>
+</html>
